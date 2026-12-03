@@ -1,6 +1,6 @@
 import { addonResourceMimeTypes, bundleAddonCss } from './resources.js';
 
-export function buildUserScript(addon, source, cssPaths = [], instanceId = addon.id) {
+export function buildUserScript(addon, source, cssPaths = [], instanceId = addon.id, { throwOnError = false } = {}) {
   const id = JSON.stringify(addon.id);
   const instance = JSON.stringify(instanceId);
   const settings = JSON.stringify(addon.settings ?? {});
@@ -202,6 +202,6 @@ export function buildUserScript(addon, source, cssPaths = [], instanceId = addon
   globalThis.__extensifyDisposers[instanceId] = () => { runtimeManager.stop(runtimeInstance); dispose?.(); };
   try { runtimeManager.run(runtimeInstance, () => { (() => {
 ${source.split('\n').map(line => `    ${line}`).join('\n')}
-  })(); }); } catch (error) { runtime.log.error('Addon code failed', error); }
+  })(); }); } catch (error) { runtime.log.error('Addon code failed', error); ${throwOnError ? 'throw error;' : ''} }
 })();`;
 }

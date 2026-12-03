@@ -22,7 +22,7 @@ After extension source or manifest changes, return to the extensions page and cl
 
 The repository also includes `grayscale-extension/`, a complete two-file Chromium Manifest V3 extension that applies `filter: grayscale(1)` to every supported webpage. To try it, open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked**, and select that folder. Browser-internal pages such as `chrome://extensions` cannot be modified by extensions.
 
-The toolbar popup shows installed addons and lets you enable or disable each one. Its refresh button fetches the latest catalog versions and refreshes local addons from their saved Editor drafts. Addons with visible settings have a caret to expand those controls in place. Boolean settings use compact same-row switches; other controls remain stacked, and setting explanations appear when you hover their display names. It also links to the full interface and Settings.
+The toolbar popup opens immediately and shows a loading indicator while installed addons load; it lets you enable or disable each one. Its refresh button fetches the latest catalog versions and refreshes local addons from their saved Editor drafts. Addons with visible settings have a caret to expand those controls in place. Boolean settings use compact same-row switches; other controls remain stacked, and setting explanations appear when you hover their display names. It also links to the full interface and Settings.
 
 ## Browse and install addons
 
@@ -166,7 +166,21 @@ Content script `matches` use browser-style patterns such as `https://example.com
 
 ### Settings and environment values
 
-Each key in `env` describes a default runtime value and, unless hidden, a generated control on the installed addon’s detail page. Supported field types include boolean, string, textarea, number, slider, select, color, URL, password, and JSON. Fields can define `displayName`, `info`, `placeholder`, `default`, `visibility`, `min`, `max`, `step`, `choices`, `group`, and `order` where appropriate. `displayName` changes the title shown above the control; when omitted, the internal key is shown. `info` adds a small grey explanation below the title. The older `label` and `description` names remain supported as fallbacks. Select settings require choices. Values are validated and saved per addon on this device.
+Each key in `env` describes a default runtime value and, unless hidden, a generated control on the installed addon’s detail page. Supported field types include boolean, string, textarea, number, slider, select, color, URL, password, JSON, and button. Fields can define `displayName`, `info`, `placeholder`, `default`, `visibility`, `min`, `max`, `step`, `choices`, `group`, and `order` where appropriate. For regular controls, `displayName` changes the title shown above the control; when omitted, the internal key is shown, and `info` adds a small grey explanation below the title. Button controls use `displayName` as the button text and show `info` as a tooltip when the button is hovered. The older `label` and `description` names remain supported as fallbacks. Select settings require choices. Values are validated and saved per addon on this device.
+
+A button control runs a packaged JavaScript file on the active tab. Configure it with `fileToRun` pointing to a `.js` file in the addon. In the popup, buttons are available for pinned addons; on the addon detail page they are also available unless `onlyInPopup` is `true`. The browser asks for permission to run on each HTTP or HTTPS site the first time a button is used there. Browser-internal and extension pages may block script execution. Set `visibility` to `false` to hide the button everywhere.
+
+```json
+"env": {
+  "printTest": {
+    "displayName": "Show greeting",
+    "type": "button",
+    "visibility": true,
+    "fileToRun": "printTest.js",
+    "onlyInPopup": false
+  }
+}
+```
 
 Set `visibility` to `false` to omit a value from the user-facing settings form. This only hides the control: configuration and runtime values delivered to a browser can be inspected. Do not store passwords, API secrets, or other credentials in addon settings.
 

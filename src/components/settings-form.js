@@ -1,12 +1,65 @@
 import { updateAddonSettings } from '../addons/install.js';
+import { runEnvButton } from '../addons/run-env-button.js';
+import { attachLiquidFill } from '../editor/liquid-button.js';
 
-export function renderSettingsForm(addon, root) {
+export function renderSettingsForm(addon, root, { surface = 'addon' } = {}) {
   if (!root) return;
   root.replaceChildren();
   const env = addon.config.env ?? {};
   const entries = Object.entries(env).filter(([, schema]) => schema.visibility !== false);
   if (!entries.length) { root.innerHTML = '<p class="muted">This addon has no configurable settings.</p>'; return; }
   for (const [key, schema] of entries) {
+    if (schema.type === 'button') {
+      if (surface !== 'popup' && schema.onlyInPopup === true) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button primary liquid-button setting-action';
+      const displayName = schema.displayName ?? schema.label ?? key;
+      const label = document.createElement('span');
+      label.className = 'setting-action-label';
+      label.textContent = displayName;
+      button.append(label);
+      button.setAttribute('aria-label', displayName);
+      button.dataset.settingAction = key;
+      const info = schema.info ?? schema.description;
+      if (info) {
+        button.dataset.tooltip = info;
+        button.setAttribute('aria-description', info);
+      }
+      let errorMessage = null;
+      let resetTimer = null;
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        clearTimeout(resetTimer);
+        resetTimer = null;
+        errorMessage?.remove();
+        errorMessage = null;
+        setButtonLabel(button, displayName);
+        button.classList.remove('setting-action-failed');
+        try {
+          await runEnvButton(addon.id, key);
+          await showButtonSuccess(button);
+        } catch (error) {
+          setButtonResultIcon(button, 'x-circle');
+          errorMessage = document.createElement('small');
+          errorMessage.className = 'setting-action-error';
+          errorMessage.setAttribute('role', 'alert');
+          errorMessage.textContent = error instanceof Error ? error.message : String(error);
+          button.after(errorMessage);
+          button.classList.add('setting-action-failed');
+        } finally {
+          button.disabled = false;
+          resetTimer = setTimeout(() => {
+            setButtonLabel(button, displayName);
+            resetTimer = null;
+          }, 5000);
+        }
+      });
+      attachLiquidFill(button);
+      root.append(button);
+      continue;
+    }
+
     const label = document.createElement('label');
     label.className = schema.type === 'boolean' ? 'setting-field setting-toggle-field' : 'setting-field';
     const title = document.createElement('span'); title.className = 'setting-label'; title.textContent = schema.displayName ?? schema.label ?? key;
@@ -28,5 +81,69 @@ export function renderSettingsForm(addon, root) {
     let value = input.type === 'checkbox' ? input.checked : input.type === 'number' || input.type === 'range' ? Number(input.value) : input.value;
     if (input.tagName === 'TEXTAREA' && env[input.dataset.setting].type === 'json') { try { value = JSON.parse(input.value); } catch { input.setCustomValidity('Enter valid JSON.'); input.reportValidity(); return; } }
     input.setCustomValidity(''); await updateAddonSettings(addon.id, { [input.dataset.setting]: value });
+  });
+}
+
+function setButtonResultIcon(button, name) {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(namespace, 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.7');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  if (name === 'x-circle') {
+    const circle = document.createElementNS(namespace, 'circle');
+    circle.setAttribute('cx', '12');
+    circle.setAttribute('cy', '12');
+    circle.setAttribute('r', '9');
+    svg.append(circle);
+  }
+  const path = document.createElementNS(namespace, 'path');
+  path.setAttribute('d', name === 'check' ? 'm5 12 4 4L19 6' : 'm15 9-6 6m0-6 6 6');
+  svg.append(path);
+  replaceButtonContent(button, svg);
+  return svg;
+}
+
+function setButtonLabel(button, text) {
+  const label = document.createElement('span');
+  label.className = 'setting-action-label';
+  label.textContent = text;
+  replaceButtonContent(button, label);
+}
+
+function replaceButtonContent(button, content) {
+  const canvas = button.querySelector('.liquid-canvas');
+  button.replaceChildren(...(canvas ? [canvas] : []), content);
+}
+
+async function showButtonSuccess(button) {
+  const label = button.querySelector('.setting-action-label');
+  if (!label || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    setButtonResultIcon(button, 'check');
+    return;
+  }
+
+  await finishAnimation(label.animate(
+    [{ opacity: 1 }, { opacity: 0 }],
+    { duration: 160, easing: 'ease-out', fill: 'forwards' }
+  ));
+  const check = setButtonResultIcon(button, 'check');
+  await finishAnimation(check.animate(
+    [{ opacity: 0 }, { opacity: 1 }],
+    { duration: 210, easing: 'ease-out' }
+  ));
+}
+
+function finishAnimation(animation) {
+  return new Promise(resolve => {
+    animation.addEventListener('finish', resolve, { once: true });
+    animation.addEventListener('cancel', resolve, { once: true });
   });
 }

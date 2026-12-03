@@ -56,6 +56,7 @@ function render(addon, remote, localDraft) {
   const hasUpdate = latestVersion && latestVersion !== addon.version;
   const supportedSites = (config.contentScripts ?? []).flatMap(entry => entry.matches ?? []);
   const permissions = (config.permissions ?? []).map(permission => `<div class="permission-item">${icon('shield-check', 15)}<span><b>${escapeHtml(permission)}</b><small>${escapeHtml(permissionText[permission] ?? 'Declared capability available to this addon.')}</small></span></div>`).join('');
+  const visibleSettings = Object.values(config.env ?? {}).filter(setting => setting.visibility !== false && !(setting.type === 'button' && setting.onlyInPopup === true));
   const refreshText = addon.source === 'local' ? 'Refresh local copy' : 'Refresh addon';
   const markdownDescription = renderMarkdown(addonDescription(config, addon.files));
 
@@ -120,7 +121,7 @@ function render(addon, remote, localDraft) {
 
       </aside>
     </div>
-    ${addon.installedAt && Object.keys(config.env ?? {}).length ? `<section class="settings-section"><div class="section-heading"><div><h3 class="section-title">Addon settings</h3><p class="muted small-copy">Changes are stored locally for this addon.</p></div><span class="badge">${Object.values(config.env).filter(setting => setting.visibility !== false).length} fields</span></div><div class="card settings-panel" id="settings-form"></div></section>` : ''}`;
+    ${addon.installedAt && visibleSettings.length ? `<section class="settings-section"><div class="section-heading"><div><h3 class="section-title">Addon settings</h3><p class="muted small-copy">Changes are stored locally for this addon.</p></div><span class="badge">${visibleSettings.length} fields</span></div><div class="card settings-panel" id="settings-form"></div></section>` : ''}`;
 
 
 

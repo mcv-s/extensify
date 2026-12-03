@@ -28,10 +28,14 @@ export function validateSettings(env = {}) {
   const errors = [];
   for (const [key, setting] of Object.entries(env)) {
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(key)) errors.push(`Invalid setting key: ${key}`);
-    if (!setting || typeof setting !== 'object' || !['boolean','string','textarea','number','slider','select','color','url','password','json'].includes(setting.type)) errors.push(`Setting “${key}” has an unsupported type.`);
+    if (!setting || typeof setting !== 'object' || !['boolean','string','textarea','number','slider','select','color','url','password','json','button'].includes(setting.type)) errors.push(`Setting “${key}” has an unsupported type.`);
     if (setting?.displayName != null && (typeof setting.displayName !== 'string' || !setting.displayName.trim())) errors.push(`Setting “${key}” displayName must be a non-empty string.`);
     if (setting?.info != null && typeof setting.info !== 'string') errors.push(`Setting “${key}” info must be a string.`);
     if (setting?.type === 'select' && (!Array.isArray(setting.choices) || !setting.choices.length)) errors.push(`Select setting “${key}” needs choices.`);
+    if (setting?.type === 'button') {
+      if (typeof setting.fileToRun !== 'string' || !setting.fileToRun.trim()) errors.push(`Button setting “${key}” needs a JavaScript fileToRun.`);
+      if (setting.onlyInPopup != null && typeof setting.onlyInPopup !== 'boolean') errors.push(`Button setting “${key}” onlyInPopup must be a boolean.`);
+    }
     if (setting?.min != null && setting?.max != null && Number(setting.min) > Number(setting.max)) errors.push(`Setting “${key}” has min greater than max.`);
   }
   return errors;
@@ -72,6 +76,14 @@ export function validatePackage(config, files) {
       if (size > FILE_LIMIT) errors.push(`${path} exceeds the 2 MB file limit.`);
       if (ext === '.svg') try { validateSvg(String(contents)); } catch (error) { errors.push(`${path}: ${error.message}`); }
       normalized[path] = String(contents);
+    } catch (error) { errors.push(error.message); }
+  }
+  for (const [key, setting] of Object.entries(config.env ?? {})) {
+    if (setting?.type !== 'button' || typeof setting.fileToRun !== 'string' || !setting.fileToRun.trim()) continue;
+    try {
+      const path = normalizePath(setting.fileToRun);
+      if (!path.toLowerCase().endsWith('.js')) errors.push(`Button setting “${key}” fileToRun must point to a JavaScript file.`);
+      if (!Object.hasOwn(normalized, path)) errors.push(`Button setting “${key}” file not found: ${path}`);
     } catch (error) { errors.push(error.message); }
   }
   if (config.background != null) {

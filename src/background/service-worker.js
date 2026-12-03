@@ -1,5 +1,5 @@
 import { getState, updateState } from '../storage/state.js';
-import { matchesUrl } from '../addons/validation.js';
+import { matchesUrl, normalizePath } from '../addons/validation.js';
 import { buildUserScript } from '../runtime/user-script.js';
 
 const BACKGROUND_HOST_URL = 'src/background/offscreen.html';
@@ -34,6 +34,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message?.type === 'EXTENSIFY_SYNC_BACKGROUND_ADDON') {
     syncBackgroundAddons().then(sendResponse).catch(error => sendResponse({ error: error.message }));
+    return true;
+  }
+  if (message?.type === 'EXTENSIFY_RUN_ENV_BUTTON') {
+    runEnvButton(message, _sender).then(sendResponse).catch(error => sendResponse({ error: error.message }));
     return true;
   }
   if (message?.type === 'EXTENSIFY_BACKGROUND_API') {
@@ -102,6 +106,50 @@ function attachContextMenuClickListener() {
   if (contextMenuClickListenerAttached || !chrome.contextMenus?.onClicked) return;
   chrome.contextMenus.onClicked.addListener((info, tab) => runContextMenuAction(info.menuItemId, tab).catch(report));
   contextMenuClickListenerAttached = true;
+}
+
+async function runEnvButton(message, sender) {
+  if (sender.id !== chrome.runtime.id) throw new Error('Button actions must come from Extensify.');
+  const senderUrl = new URL(sender.url);
+  const popupUrl = new URL(chrome.runtime.getURL('popup.html'));
+  const addonUrl = new URL(chrome.runtime.getURL('addon.html'));
+  const isPopup = senderUrl.pathname === popupUrl.pathname;
+  if (!isPopup && senderUrl.pathname !== addonUrl.pathname) throw new Error('Button actions can only run from the popup or addon details page.');
+
+  const state = await getState();
+  const addon = state.addons[message.addonId];
+  if (!addon) throw new Error('This addon is not installed.');
+  const setting = addon.config.env?.[message.settingKey];
+  if (setting?.type !== 'button' || setting.visibility === false) throw new Error('This addon button is unavailable.');
+  if (!isPopup && setting.onlyInPopup === true) throw new Error('This button is only available in the popup.');
+
+  let filePath;
+  try { filePath = normalizePath(setting.fileToRun); }
+  catch { throw new Error(`Button setting “${message.settingKey}” has an invalid fileToRun path.`); }
+  const source = addon.files?.[filePath];
+  if (!filePath.toLowerCase().endsWith('.js') || typeof source !== 'string') throw new Error(`Button script file not found: ${filePath}`);
+
+  const tab = await chrome.tabs.get(message.tabId);
+  if (!tab.url) throw new Error('The target tab does not have a page URL.');
+  const pageUrl = new URL(tab.url);
+  const extensionUrl = new URL(chrome.runtime.getURL(''));
+  const isAddonDetailPage = pageUrl.origin === extensionUrl.origin && pageUrl.pathname === addonUrl.pathname;
+  if (!isAddonDetailPage && !['http:', 'https:'].includes(pageUrl.protocol)) throw new Error('This button can only run on a webpage or the addon detail page.');
+  if (!isAddonDetailPage && !await chrome.permissions.contains({ origins: [`${pageUrl.origin}/*`] })) throw new Error(`Permission to run on ${pageUrl.host} is not available.`);
+
+  await requireUserScripts();
+  const worldId = worldIdFor(addon.id);
+  await chrome.userScripts.configureWorld({ worldId, messaging: true });
+  const results = await chrome.userScripts.execute({
+    target: { tabId: tab.id },
+    world: 'USER_SCRIPT',
+    worldId,
+    js: [{ code: buildUserScript(addon, source, [], `button-${message.settingKey}`, { throwOnError: true }) }]
+  });
+  const executionError = results.find(result => result.error)?.error;
+  if (executionError) throw new Error(executionError);
+  if (!results.length) throw new Error('The script was not executed in the active tab.');
+  return { executed: true };
 }
 
 async function runContextMenuAction(menuItemId, tab) {

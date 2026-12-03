@@ -7,3 +7,7 @@ body{width:355px;min-height:275px;background:var(--bg)}#popup{padding:14px}.popu
 .popup-switch, .popup-addon-settings input[type=checkbox] {
     cursor: pointer;
 }
+.popup-addon-settings .setting-action{width:100%;min-height:31px;padding:0 10px;border:1px solid var(--green);border-radius:6px;background:var(--green);color:#102117;font:500 10px inherit;cursor:pointer}
+.popup-addon-settings .setting-action:hover{background:var(--green-strong);border-color:var(--green-strong)}
+.popup-addon-settings .setting-action.setting-action-failed{color:var(--danger);background:var(--surface-2);border-color:var(--danger)}
+.popup-addon-settings .setting-action-error{display:block;color:var(--danger);font-size:9px;line-height:1.35;overflow-wrap:anywhere}

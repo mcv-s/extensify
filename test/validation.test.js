@@ -76,6 +76,24 @@ test('context menu actions require permission and a packaged JavaScript file', (
   assert.match(validatePackage(config, files).errors.join(' '), /packaged JavaScript file/);
 });
 
+test('button settings require a packaged JavaScript file and accept popup-only visibility', () => {
+  const files = createAddonTemplate();
+  const config = JSON.parse(files['config.json']);
+  config.env = {
+    printTest: { type: 'button', displayName: 'Show greeting', visibility: true, fileToRun: 'printTest.js', onlyInPopup: false }
+  };
+  files['printTest.js'] = 'console.log("Hello");';
+  assert.equal(validatePackage(config, files).valid, true);
+
+  config.env.printTest.fileToRun = 'missing.js';
+  assert.match(validatePackage(config, files).errors.join(' '), /file not found: missing\.js/);
+  config.env.printTest.fileToRun = 'addon-description.md';
+  assert.match(validatePackage(config, files).errors.join(' '), /must point to a JavaScript file/);
+  config.env.printTest.fileToRun = 'printTest.js';
+  config.env.printTest.onlyInPopup = 'yes';
+  assert.match(validatePackage(config, files).errors.join(' '), /onlyInPopup must be a boolean/);
+});
+
 test('settings schema validates choices and bounds', () => {
   assert.deepEqual(validateSettings({theme:{type:'select'},count:{type:'number',min:4,max:2}}),['Select setting “theme” needs choices.','Setting “count” has min greater than max.']);
 });
