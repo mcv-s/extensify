@@ -51,6 +51,7 @@ export function renderSettingsForm(addon, root, { surface = 'addon' } = {}) {
           button.disabled = false;
           resetTimer = setTimeout(() => {
             setButtonLabel(button, displayName);
+            button.classList.remove('setting-action-failed');
             resetTimer = null;
           }, 5000);
         }

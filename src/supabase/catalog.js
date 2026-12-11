@@ -64,9 +64,11 @@ export async function readPublishedAddonRows(client, search = '') {
     if (versionError) throw versionError;
     const logos = new Map((versions ?? []).map(version => [version.id, version.config?.logo ?? null]));
     const shortDescriptions = new Map((versions ?? []).map(version => [version.id, version.config?.['short-description']]));
+    const secretAddons = new Map((versions ?? []).map(version => [version.id, version.config?.['secret-addon'] === true]));
     for (const row of needsVersionConfig) {
       if (!row.logo || (row.logo.type === 'icon' && row.logo.name === 'PuzzlePiece' && row.logo.color === '#3ecf8e')) row.logo = logos.get(row.current_version_id) ?? null;
       if (typeof shortDescriptions.get(row.current_version_id) === 'string' && shortDescriptions.get(row.current_version_id).trim()) row.description = shortDescriptions.get(row.current_version_id).trim();
+      row['secret-addon'] = secretAddons.get(row.current_version_id) ?? false;
     }
   }
   return rows.map(mapPublishedAddon);

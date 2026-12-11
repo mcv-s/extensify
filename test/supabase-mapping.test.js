@@ -8,6 +8,6 @@ test('file rows map without changing readable source contents',()=>{
 });
 
 test('catalog listing mapping returns only the expected summary fields',()=>{
-  assert.deepEqual(mapPublishedAddon({id:'sample',title:'Sample',description:'Text',owner_id:'private',author_name:'Creator'}),{id:'sample',title:'Sample',description:'Text',author_name:'Creator',logo:null,icon_path:null,current_version_id:null,updated_at:null});
+  assert.deepEqual(mapPublishedAddon({id:'sample',title:'Sample',description:'Text',owner_id:'private',author_name:'Creator'}),{id:'sample',title:'Sample',description:'Text',author_name:'Creator',logo:null,icon_path:null,current_version_id:null,updated_at:null,'secret-addon':false});
   assert.throws(()=>mapPublishedAddon({id:'bad'}),/malformed/);
 });

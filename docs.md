@@ -26,7 +26,7 @@ The toolbar popup opens immediately and shows a loading indicator while installe
 
 ## Browse and install addons
 
-Explorer searches only the published server catalog by addon title; locally installed addons that are not published are listed on Installed instead. Each compact listing shows its icon, title, a short description, author, and install/enabled state. Catalog information shows the published addon count and total UTF-8 file-content size of current published packages. This size excludes database overhead and older versions. Open a listing for its full `addon-description.md`, requested permissions, supported site patterns, version, and available changelog.
+Explorer searches only the published server catalog by addon title; locally installed addons that are not published are listed on Installed instead. Each compact listing shows its icon, title, a short description, author, and install/enabled state. The three-dot menu includes **Show hidden addons**, checked by default. When unchecked, addons marked `secret-addon` are omitted from Explorer, Installed, Home, and the toolbar popup; the preference is stored locally. This is only a display preference: hidden addons remain installed and continue to load and function, and Editor projects remain visible. Catalog information shows the published addon count and total UTF-8 file-content size of current published packages. This size excludes database overhead and older versions. Open a listing for its full `addon-description.md`, requested permissions, supported site patterns, version, and available changelog.
 
 Review the declared permissions and sites before installation. Install stores the validated package in this browser and initializes its visible setting values from defaults. A newly installed addon starts disabled. To run its page scripts, enable **Allow User Scripts** for Extensify in the browser’s extension details, then enable the addon. The Home page shows an amber notice with an **Open extension settings** button when the permission is off. If you enable it while Home is open, returning to that tab shows a brief green confirmation; when the permission is already on at page load, no banner is shown. Userscripts are browser-specific code included in addon packages, not in Extensify itself; they run inside a compatible browser only on matching websites and are not shared across browsers. Chromium may also ask for access to the addon’s declared websites.
 
@@ -95,6 +95,8 @@ The configuration describes the addon and its runtime declarations. It is the so
   }
 }
 ```
+
+Set the optional top-level `"secret-addon": true` to mark an addon as hidden in discovery and installed-addon lists when the user's **Show hidden addons** preference is off. Missing or `false` leaves the addon visible. This flag does not affect installation, enabling, loading, or runtime behavior, and it is not an access-control feature.
 
 Required fields are `manifestVersion` (currently `1`), a stable lowercase hyphenated `id`, `title`, semantic `version` (`major.minor.patch` with an optional prerelease suffix), `author.name`, `logo`, `permissions`, `contentScripts`, and `env`. An ID identifies an addon across versions; changing a title does not change its ID.
 

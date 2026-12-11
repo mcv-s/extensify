@@ -61,6 +61,15 @@ test('catalog prefers short descriptions from the current published version conf
   assert.equal(rows[0].description,'A concise listing.');
 });
 
+test('catalog carries the secret-addon flag from the current published version config', async () => {
+  const client={from(table){
+    if(table==='addons')return{select(){return this},eq(){return this},order(){return this},limit(){return Promise.resolve({data:[{id:'sample-addon',title:'Sample',description:'Description',current_version_id:'version-1'}],error:null})}};
+    return{select(){return this},in(){return Promise.resolve({data:[{id:'version-1',config:{'secret-addon':true}}],error:null})}};
+  }};
+  const rows=await readPublishedAddonRows(client);
+  assert.equal(rows[0]['secret-addon'],true);
+});
+
 test('REST query supports PostgREST in filters used for logo hydration', async () => {
   const originalFetch=globalThis.fetch;
   let requestedUrl='';

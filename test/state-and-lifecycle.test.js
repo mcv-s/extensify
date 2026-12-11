@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { migrateState, getState, setTheme, setEditorEngine, setEditorToolbar, setOpenAddonAfterPublish, updateState } from '../src/storage/state.js';
+import { migrateState, getState, getShowHiddenAddons, setShowHiddenAddons, setTheme, setEditorEngine, setEditorToolbar, setOpenAddonAfterPublish, updateState } from '../src/storage/state.js';
 import { exportData, importData, validateImport } from '../src/data/data.js';
 import { installAddon, refreshAddon, uninstallAddon, updateAddonSettings } from '../src/addons/install.js';
 import { createAddonTemplate } from '../src/editor/template.js';
@@ -17,8 +17,19 @@ test('state migration restores safe defaults and known namespace shapes', () => 
   assert.equal(state.preferences.editorEngine,'vscode');
   assert.equal(state.preferences.editorToolbar,'icons');
   assert.equal(state.preferences.openAddonAfterPublish,true);
+  assert.equal(state.preferences.showHiddenAddons,true);
   assert.deepEqual(state.addons,{});
   assert.deepEqual(state.editorDrafts,{});
+});
+
+test('hidden-addon visibility defaults to checked and persists changes', async () => {
+  store.clear();
+  assert.equal(await getShowHiddenAddons(), true);
+  await setShowHiddenAddons(false);
+  assert.equal(await getShowHiddenAddons(), false);
+  await setShowHiddenAddons(true);
+  assert.equal((await getState()).preferences.showHiddenAddons, true);
+  assert.equal(migrateState({ preferences: { showHiddenAddons: 'false' } }).preferences.showHiddenAddons, true);
 });
 
 test('state migration validates editor preferences and preserves supported selections', () => {

@@ -610,7 +610,8 @@ body.addon-embedded .page-scroll {
     width: 100%
 }
 
-input[type=checkbox][data-setting] {
+input[type=checkbox][data-setting],
+.explorer-hidden-toggle input[type=checkbox] {
     appearance: none;
     width: 35px;
     height: 20px;
@@ -622,7 +623,8 @@ input[type=checkbox][data-setting] {
     cursor: pointer
 }
 
-input[type=checkbox][data-setting]:after {
+input[type=checkbox][data-setting]:after,
+.explorer-hidden-toggle input[type=checkbox]:after {
     content: '';
     position: absolute;
     left: 2px;
@@ -635,13 +637,15 @@ input[type=checkbox][data-setting]:after {
     cursor: pointer
 }
 
-input[type=checkbox][data-setting]:checked {
+input[type=checkbox][data-setting]:checked,
+.explorer-hidden-toggle input[type=checkbox]:checked {
     background: var(--green);
     border-color: var(--green);
     cursor: pointer
 }
 
-input[type=checkbox][data-setting]:checked:after {
+input[type=checkbox][data-setting]:checked:after,
+.explorer-hidden-toggle input[type=checkbox]:checked:after {
     left: 17px;
     background: #fff;
     cursor: pointer

@@ -48,6 +48,7 @@ export function validatePackage(config, files) {
   if (!ID_PATTERN.test(config.id ?? '')) errors.push('id must use lowercase letters, numbers, and hyphens.');
   if ((config.id ?? '').length > 64) errors.push('id must be 64 characters or fewer.');
   if (!config.title?.trim()) errors.push('title is required.');
+  if (Object.hasOwn(config, 'secret-addon') && typeof config['secret-addon'] !== 'boolean') errors.push('secret-addon must be a boolean.');
   if (!VERSION_PATTERN.test(config.version ?? '')) errors.push('version must use semantic versioning (major.minor.patch).');
   if (!config.author?.name?.trim()) errors.push('author.name is required.');
   if (Object.hasOwn(config, 'docs')) errors.push('Addon documentation fields are no longer supported; use addon-description.md.');

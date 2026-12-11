@@ -6,7 +6,7 @@ export const CURRENT_SCHEMA_VERSION = 3;
 
 const defaults = () => ({
   schemaVersion: CURRENT_SCHEMA_VERSION,
-  preferences: { theme: 'dark', sidebarCollapsed: false, sidebarBehavior: 'collapse', editorEngine: 'vscode', editorToolbar: 'icons', openAddonAfterPublish: true },
+  preferences: { theme: 'dark', sidebarCollapsed: false, sidebarBehavior: 'collapse', editorEngine: 'vscode', editorToolbar: 'icons', openAddonAfterPublish: true, showHiddenAddons: true },
   addons: {},
   editorDrafts: {},
   auth: { user: null }
@@ -37,6 +37,7 @@ export function migrateState(value) {
   if (!['classic','vscode'].includes(state.preferences.editorEngine)) state.preferences.editorEngine = 'vscode';
   if (!['icons','buttons'].includes(state.preferences.editorToolbar)) state.preferences.editorToolbar = 'icons';
   if (typeof state.preferences.openAddonAfterPublish !== 'boolean') state.preferences.openAddonAfterPublish = true;
+  if (typeof state.preferences.showHiddenAddons !== 'boolean') state.preferences.showHiddenAddons = true;
   state.addons = value.addons && typeof value.addons === 'object' && !Array.isArray(value.addons) ? value.addons : {};
   state.editorDrafts = value.editorDrafts && typeof value.editorDrafts === 'object' && !Array.isArray(value.editorDrafts) ? value.editorDrafts : {};
   for (const [id, addon] of Object.entries(state.addons)) {
@@ -95,6 +96,8 @@ export const setEditorToolbar = toolbar => {
   return updateState(s => ({ ...s, preferences: { ...s.preferences, editorToolbar: toolbar } }));
 };
 export const setOpenAddonAfterPublish = enabled => updateState(s => ({ ...s, preferences: { ...s.preferences, openAddonAfterPublish: Boolean(enabled) } }));
+export const getShowHiddenAddons = async () => (await getState()).preferences.showHiddenAddons;
+export const setShowHiddenAddons = enabled => updateState(s => ({ ...s, preferences: { ...s.preferences, showHiddenAddons: Boolean(enabled) } }));
 export async function getEffectiveTheme() {
   const theme = await getTheme();
   return theme === 'system' ? (globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme;

@@ -60,6 +60,25 @@
     font-size: 13px;
 }
 
+.explorer-hidden-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 28px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.explorer-hidden-toggle input[type=checkbox] {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.explorer-stats-popover .explorer-hidden-note {
+    margin: 5px 0 14px;
+}
+
 .explorer-stats-popover dl,
 .explorer-stats-popover dl div {
     display: grid;

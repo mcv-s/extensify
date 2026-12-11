@@ -5,7 +5,8 @@ import { createAddonTemplate } from '../editor/template.js';
 import { exportAddonZip, importAddonZip } from '../editor/zip.js';
 import { importAddonFolder } from '../editor/folder.js';
 import { normalizePath, validatePackage } from '../addons/validation.js';
-import { addonSummary, upgradeAddonPackage } from '../addons/metadata.js';
+import { upgradeAddonPackage } from '../addons/metadata.js';
+import { getEditorProjects } from '../editor/projects.js';
 import { installAddon, refreshAddon, uninstallAddon } from '../addons/install.js';
 import { publishAddon } from '../editor/publish.js';
 import { getCurrentUser } from '../auth/auth.js';
@@ -319,8 +320,7 @@ async function renderProjectPicker(state) {
     <div id="addon-project-menu" class="file-context-menu" role="menu" hidden><button type="button" role="menuitem" data-project-action="rename">${icon('pencil-simple',14)} Rename title</button><button type="button" role="menuitem" class="danger-item" data-project-action="delete">${icon('trash',14)} Delete addon</button></div>
     <dialog id="addon-project-rename" class="editor-dialog"><form id="addon-project-rename-form"><h2>Rename addon</h2><label class="setting-field"><span class="setting-label">Addon title</span><input id="addon-project-title" class="field" maxlength="80" required></label><p id="published-rename-warning" class="muted small-copy" hidden>This addon is published. The Explorer title stays unchanged until you publish the renamed draft.</p><div class="dialog-actions"><button type="button" id="cancel-project-rename" class="button">Cancel</button><button class="button primary">Save title</button></div></form></dialog>` });
   const root = document.querySelector('#project-list');
-  const drafts = Object.values(state.editorDrafts);
-  const projects = drafts.map(draft => ({ id:draft.id, config:draft.config, files:draft.files, title:draft.config?.title || draft.id, description:addonSummary(draft.config,draft.files) || 'Local editor draft', source:'draft', published:Boolean(draft.publishedAt), installed:Boolean(state.addons[draft.id]) }));
+  const projects = getEditorProjects(state);
   root.innerHTML = projects.map(item => `<a class="project-picker-card card" data-addon-id="${escapeHtml(item.id)}" data-addon-title="${escapeHtml(item.title)}" data-published="${item.published}" href="editor.html?id=${encodeURIComponent(item.id)}&source=${item.source}">${renderAddonLogo(item.config,item.files,38)}<div class="project-picker-copy"><b>${escapeHtml(item.title)}</b><span>${escapeHtml(item.description)}</span></div><span class="project-picker-status" title="${item.published ? 'Published' : 'Draft'}${item.installed ? ' · Installed' : ''}">${item.published ? '<span class="project-status-icon published" role="img" aria-label="Published" title="Published"><i class="ph ph-cloud-check" aria-hidden="true"></i></span>' : '<span class="badge">Draft</span>'}${item.installed ? `<span class="project-status-icon installed" role="img" aria-label="Installed" title="Installed">${icon('check-circle',16)}</span>` : ''}</span></a>`).join('');
   document.querySelector('#project-empty').hidden = projects.length > 0;
   const menu=document.querySelector('#addon-project-menu');

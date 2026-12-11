@@ -4,6 +4,7 @@ import { refreshAddon, setAddonEnabled } from '../addons/install.js';
 import { icon } from '../components/shell.js';
 import { renderAddonLogo } from '../components/addon-logo.js';
 import { renderSettingsForm } from '../components/settings-form.js';
+import { filterVisibleAddons } from '../addons/visibility.js';
 
 const root = document.querySelector('#popup');
 document.title = 'popup - extensify';
@@ -87,11 +88,13 @@ async function loadPopup() {
   document.documentElement.dataset.theme = theme === 'system' ?
     (globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') :
     theme;
-  addons = Object.values(state.addons);
+  addons = filterVisibleAddons(Object.values(state.addons), state.preferences.showHiddenAddons);
   document.querySelector('#addon-count').textContent = addons.length;
 
   if (!addons.length) {
-    list.innerHTML = '<div class="popup-empty">No addons installed yet.<br><a href="explorer.html" target="_blank">Browse Explorer</a></div>';
+    list.innerHTML = Object.keys(state.addons).length
+      ? '<div class="popup-empty">No visible addons. Show hidden addons from Explorer.<br><a href="explorer.html" target="_blank">Open Explorer</a></div>'
+      : '<div class="popup-empty">No addons installed yet.<br><a href="explorer.html" target="_blank">Browse Explorer</a></div>';
   } else {
     list.innerHTML = addons.map(addon => {
       const hasSettings = Object.values(addon.config.env ?? {}).some(schema => schema.visibility !== false);

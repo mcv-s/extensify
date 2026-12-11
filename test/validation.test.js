@@ -16,6 +16,17 @@ test('default addon template passes package validation', () => {
   assert.equal(result.valid,true,result.errors.join('\n'));
 });
 
+test('secret-addon is an optional boolean config property', () => {
+  const files=createAddonTemplate();
+  const config=JSON.parse(files['config.json']);
+  config['secret-addon']=true;
+  assert.equal(validatePackage(config,files).valid,true);
+  config['secret-addon']=false;
+  assert.equal(validatePackage(config,files).valid,true);
+  config['secret-addon']='true';
+  assert.match(validatePackage(config,files).errors.join(' '),/secret-addon must be a boolean/);
+});
+
 test('addon summaries prefer an optional short description and retain the long-description fallback', () => {
   const files = createAddonTemplate();
   const config = JSON.parse(files['config.json']);
